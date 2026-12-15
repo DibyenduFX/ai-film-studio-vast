@@ -118,8 +118,7 @@ async def healthz():
     return {"status": "ok", "loaded": _PIPES is not None}
 
 
-@app.post("/render")
-async def render(body: Dict[str, Any], x_worker_token: Optional[str] = Header(default=None)):
+async def _render_impl(body: Dict[str, Any], x_worker_token: Optional[str] = Header(default=None)):
     expected = os.getenv("VAST_WORKER_TOKEN", "")
     if expected and not hmac.compare_digest(x_worker_token or "", expected):
         raise HTTPException(status_code=401, detail="invalid worker token")
@@ -274,3 +273,15 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
+
+
+@app.post("/render")
+async def render(body: Dict[str, Any], x_worker_token: Optional[str] = Header(default=None)):
+    try:
+        return await _render_impl(body, x_worker_token)
+    except HTTPException:
+        raise
+    except Exception as exc:  # surface load/OOM errors instead of bare 500
+        logger.exception("vast render failed")
+        raise HTTPException(status_code=500,
+                            detail=f"render failed: {type(exc).__name__}: {exc}"[:500])
