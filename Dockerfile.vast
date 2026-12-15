@@ -1,0 +1,29 @@
+# Vast.ai GPU worker image (LTX render service).
+# Base torch comes from PyPI (CUDA-bundled linux wheels), mirroring the
+# Modal image's dependency set. Weights download at first load via HF;
+# instances are kept warm across clips by the provisioner's reuse window.
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements-vast.txt .
+RUN pip install --no-cache-dir torch==2.15.0 && \
+    pip install --no-cache-dir -r requirements-vast.txt
+
+COPY vast_worker.py .
+
+# Slim image by design (option c): NO weights baked in - the LTX weights
+# prefetch at container startup via hf_xet high-performance transfer,
+# downloading only the exact .safetensors files the pipeline loads.
+ENV HF_XET_HIGH_PERFORMANCE=1 \
+    PYTHONUNBUFFERED=1
+
+EXPOSE 8000
+
+CMD ["uvicorn", "vast_worker:app", "--host", "0.0.0.0", "--port", "8000"]

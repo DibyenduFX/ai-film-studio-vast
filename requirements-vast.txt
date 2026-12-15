@@ -1,0 +1,15 @@
+diffusers==0.43.0
+huggingface_hub>=0.32.0
+hf-xet
+transformers==5.25.1
+accelerate
+sentencepiece
+protobuf
+scipy==1.18.1
+soundfile
+pillow
+imageio[ffmpeg]
+fastapi
+uvicorn
+httpx
+python-dotenv
