@@ -101,7 +101,7 @@ def _prefetch_weights() -> None:
         snapshot_download(
             MODEL_ID,
             token=os.environ.get("HF_TOKEN"),
-            allow_patterns=["*.safetensors", "*.json"],
+            allow_patterns=["transformer/diffusion_pytorch_model*-of-00008.safetensors", "transformer/diffusion_pytorch_model.safetensors.index.json", "text_encoder/*", "vae/*", "vocoder/*", "tokenizer/*", "*.json"],
         )
         logger.info("LTX weights prefetched to HF cache")
     except Exception as exc:
